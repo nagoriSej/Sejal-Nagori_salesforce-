@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sejal Nagori × Salesforce</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --sf-blue: #00A1E0;
+    --sf-navy: #032D60;
+    --sf-cloud: #1B96FF;
+    --sf-teal: #0D9DDA;
+    --sf-light: #F3F8FF;
+    --sf-white: #FFFFFF;
+    --sf-muted: #546E7A;
+    --sf-dark: #032D60;
+    --sf-accent: #FF5D2D;
+    --sf-green: #2E844A;
+    --serif: 'DM Serif Display', Georgia, serif;
+    --sans: 'Sora', system-ui, sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--sf-light);
+    color: var(--sf-navy);
+    font-family: var(--sans);
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Cursor */
+  .cursor { position: fixed; width: 10px; height: 10px; background: var(--sf-blue); border-radius: 50%; pointer-events: none; z-index: 9999; transition: transform 0.1s; }
+  .cursor-trail { position: fixed; width: 32px; height: 32px; border: 1.5px solid rgba(0,161,224,0.35); border-radius: 50%; pointer-events: none; z-index: 9998; transition: transform 0.3s cubic-bezier(0.23,1,0.32,1); }
+
+  /* Progress */
+  .progress { position: fixed; top: 0; left: 0; height: 3px; background: linear-gradient(90deg, var(--sf-blue), var(--sf-accent)); z-index: 200; transition: width 0.1s; }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    padding: 1rem 2.5rem;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(20px);
+    border-bottom: 1px solid rgba(0,161,224,0.12);
+  }
+  .nav-logo { font-family: var(--sans); font-weight: 700; font-size: 0.9rem; color: var(--sf-navy); text-decoration: none; cursor: none; display: flex; align-items: center; gap: 0.5rem; }
+  .nav-logo .dot { width: 8px; height: 8px; background: var(--sf-blue); border-radius: 50%; display: inline-block; animation: pulse 2s ease infinite; }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sf-muted); text-decoration: none; transition: color 0.2s; cursor: none; }
+  .nav-links a:hover { color: var(--sf-blue); }
+
+  /* HERO */
+  #hero {
+    min-height: 100vh;
+    background: var(--sf-navy);
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    position: relative; overflow: hidden; padding: 7rem 2rem 5rem;
+    text-align: center;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0; overflow: hidden; z-index: 0;
+  }
+  .cloud-shape {
+    position: absolute; border-radius: 50%; opacity: 0.06;
+    animation: drift 20s ease-in-out infinite;
+  }
+  .cloud-shape:nth-child(1) { width: 600px; height: 600px; background: var(--sf-blue); top: -200px; left: -100px; animation-delay: 0s; }
+  .cloud-shape:nth-child(2) { width: 400px; height: 400px; background: var(--sf-teal); bottom: -100px; right: -50px; animation-delay: -7s; }
+  .cloud-shape:nth-child(3) { width: 300px; height: 300px; background: var(--sf-cloud); top: 40%; left: 60%; animation-delay: -14s; }
+
+  /* Floating icons */
+  .float-icons { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+  .ficon {
+    position: absolute; font-size: 1.2rem; opacity: 0.15;
+    animation: floatUp 12s ease-in-out infinite;
+  }
+  .ficon:nth-child(1) { left: 8%; top: 20%; animation-delay: 0s; }
+  .ficon:nth-child(2) { left: 18%; top: 70%; animation-delay: -3s; }
+  .ficon:nth-child(3) { left: 75%; top: 15%; animation-delay: -6s; }
+  .ficon:nth-child(4) { left: 85%; top: 65%; animation-delay: -9s; }
+  .ficon:nth-child(5) { left: 45%; top: 80%; animation-delay: -4s; }
+  .ficon:nth-child(6) { left: 55%; top: 10%; animation-delay: -8s; }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    background: rgba(0,161,224,0.15); border: 1px solid rgba(0,161,224,0.3);
+    color: var(--sf-blue); font-size: 0.68rem; font-weight: 600;
+    letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 0.45rem 1.2rem; border-radius: 100px;
+    margin-bottom: 2rem; position: relative; z-index: 2;
+    opacity: 0; animation: fadeUp 0.7s ease 0.3s forwards;
+  }
+  .badge-dot { width: 6px; height: 6px; background: var(--sf-blue); border-radius: 50%; animation: pulse 1.5s ease infinite; }
+
+  .hero-name {
+    font-family: var(--serif); font-size: clamp(3.5rem, 8vw, 7rem);
+    font-weight: 400; line-height: 1; color: var(--sf-white);
+    position: relative; z-index: 2;
+    opacity: 0; animation: fadeUp 0.9s ease 0.5s forwards;
+  }
+  .hero-name em { font-style: italic; color: var(--sf-blue); }
+
+  .hero-sub {
+    font-size: clamp(0.9rem, 2vw, 1.05rem); font-weight: 300;
+    color: rgba(255,255,255,0.55); margin-top: 1.5rem; max-width: 500px;
+    line-height: 1.7; position: relative; z-index: 2;
+    opacity: 0; animation: fadeUp 0.9s ease 0.7s forwards;
+  }
+
+  .hero-btns {
+    display: flex; gap: 1rem; margin-top: 3rem;
+    position: relative; z-index: 2;
+    opacity: 0; animation: fadeUp 0.9s ease 0.9s forwards;
+    flex-wrap: wrap; justify-content: center;
+  }
+  .btn { padding: 0.8rem 2rem; font-family: var(--sans); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 6px; text-decoration: none; transition: all 0.25s; cursor: none; }
+  .btn-primary { background: var(--sf-blue); color: white; border: none; }
+  .btn-primary:hover { background: #0091c7; transform: translateY(-2px); }
+  .btn-ghost { background: transparent; color: rgba(255,255,255,0.7); border: 1px solid rgba(255,255,255,0.2); }
+  .btn-ghost:hover { border-color: var(--sf-blue); color: var(--sf-blue); }
+
+  /* TRAILHEAD PROGRESS */
+  #trail {
+    background: white;
+    padding: 4rem 2rem;
+    border-bottom: 1px solid rgba(0,161,224,0.1);
+  }
+  .trail-inner { max-width: 900px; margin: 0 auto; }
+  .trail-label { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.25em; text-transform: uppercase; color: var(--sf-blue); margin-bottom: 0.75rem; }
+  .trail-title { font-family: var(--serif); font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 400; color: var(--sf-navy); margin-bottom: 2.5rem; }
+  .trail-steps {
+    display: flex; gap: 0; position: relative;
+    counter-reset: step;
+  }
+  .trail-steps::before {
+    content: ''; position: absolute; top: 20px; left: 30px; right: 30px; height: 2px;
+    background: linear-gradient(90deg, var(--sf-blue), var(--sf-teal));
+    z-index: 0;
+  }
+  .trail-step {
+    flex: 1; display: flex; flex-direction: column; align-items: center;
+    text-align: center; position: relative; z-index: 1;
+    opacity: 0; transform: translateY(20px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+  .trail-step.visible { opacity: 1; transform: translateY(0); }
+  .step-circle {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--sf-blue);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem; margin-bottom: 0.75rem; color: white;
+    box-shadow: 0 0 0 4px white, 0 0 0 6px var(--sf-blue);
+  }
+  .step-label { font-size: 0.72rem; font-weight: 600; color: var(--sf-navy); line-height: 1.4; }
+  .step-sub { font-size: 0.65rem; color: var(--sf-muted); margin-top: 0.25rem; line-height: 1.4; }
+
+  /* SECTIONS */
+  section { padding: 6rem 2rem; }
+  .container { max-width: 900px; margin: 0 auto; }
+  .sec-label { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.25em; text-transform: uppercase; color: var(--sf-blue); margin-bottom: 0.75rem; }
+  .sec-title { font-family: var(--serif); font-size: clamp(2rem, 4vw, 3rem); font-weight: 400; color: var(--sf-navy); margin-bottom: 0.5rem; line-height: 1.15; }
+  .divider { width: 40px; height: 3px; background: var(--sf-blue); border-radius: 2px; margin-bottom: 2.5rem; }
+
+  /* WHY */
+  #why { background: var(--sf-light); }
+  .why-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5px; background: rgba(0,161,224,0.08); border-radius: 12px; overflow: hidden; margin-top: 2.5rem; }
+  .why-card { background: white; padding: 2rem; transition: background 0.25s; cursor: none; }
+  .why-card:hover { background: #f0f8ff; }
+  .why-card:hover .wicon { color: var(--sf-blue); }
+  .wicon { font-size: 1.5rem; margin-bottom: 1rem; display: block; color: #aac4d8; transition: color 0.25s; }
+  .why-card h3 { font-family: var(--sans); font-size: 0.9rem; font-weight: 700; color: var(--sf-navy); margin-bottom: 0.5rem; }
+  .why-card p { font-size: 0.82rem; line-height: 1.75; color: var(--sf-muted); }
+
+  /* LETTER */
+  #letter { background: white; }
+  .letter-wrap { max-width: 680px; margin: 0 auto; }
+  .letter-p {
+    font-size: 0.97rem; line-height: 1.9; color: #3D5A6A; margin-bottom: 1.6rem;
+    opacity: 0; transform: translateY(16px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .letter-p.visible { opacity: 1; transform: translateY(0); }
+  .letter-p strong { color: var(--sf-navy); font-weight: 600; }
+  .pullquote {
+    border-left: 3px solid var(--sf-blue); padding-left: 1.5rem;
+    font-family: var(--serif); font-size: 1.15rem; font-style: italic;
+    color: var(--sf-navy); line-height: 1.65; margin: 2.5rem 0;
+    opacity: 0; transform: translateX(-16px);
+    transition: opacity 0.6s ease 0.2s, transform 0.6s ease 0.2s;
+  }
+  .pullquote.visible { opacity: 1; transform: translateX(0); }
+
+  /* METRICS */
+  #metrics { background: var(--sf-navy); }
+  #metrics .sec-label { color: var(--sf-blue); }
+  #metrics .sec-title { color: white; }
+  .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px; background: rgba(255,255,255,0.06); border-radius: 12px; overflow: hidden; margin-top: 2.5rem; }
+  .metric-card { background: rgba(255,255,255,0.04); padding: 2.5rem 1.5rem; text-align: center; transition: background 0.25s; cursor: none; }
+  .metric-card:hover { background: rgba(0,161,224,0.12); }
+  .metric-num { font-family: var(--serif); font-size: 2.8rem; font-weight: 400; color: var(--sf-blue); display: block; line-height: 1; margin-bottom: 0.5rem; }
+  .metric-lbl { font-size: 0.72rem; color: rgba(255,255,255,0.45); line-height: 1.5; font-weight: 400; }
+
+  /* SKILLS */
+  #skills { background: var(--sf-light); }
+  .badge-grid { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+  .skill-badge { padding: 0.5rem 1.1rem; font-size: 0.76rem; font-weight: 600; border-radius: 6px; cursor: none; transition: all 0.2s; }
+  .skill-badge:hover { transform: translateY(-2px); }
+  .badge-blue { background: rgba(0,161,224,0.1); border: 1px solid rgba(0,161,224,0.25); color: #006090; }
+  .badge-navy { background: rgba(3,45,96,0.07); border: 1px solid rgba(3,45,96,0.15); color: var(--sf-navy); }
+  .badge-teal { background: rgba(13,157,218,0.08); border: 1px solid rgba(13,157,218,0.2); color: #065f80; }
+
+  /* CTA */
+  #cta { background: white; text-align: center; padding: 7rem 2rem; }
+  .sf-logo-mark {
+    display: flex; justify-content: center; align-items: center;
+    margin-bottom: 2.5rem;
+  }
+  .cloud-mark {
+    width: 80px; height: 52px; background: var(--sf-blue); border-radius: 50px;
+    position: relative; display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 800; font-size: 0.7rem; letter-spacing: 0.05em;
+  }
+  .cloud-mark::before {
+    content: ''; position: absolute; width: 36px; height: 36px;
+    background: var(--sf-blue); border-radius: 50%; top: -16px; left: 12px;
+  }
+  .cloud-mark::after {
+    content: ''; position: absolute; width: 28px; height: 28px;
+    background: var(--sf-blue); border-radius: 50%; top: -10px; right: 12px;
+  }
+  .cloud-inner { position: relative; z-index: 1; }
+  .cta-title { font-family: var(--serif); font-size: clamp(2rem, 4vw, 3rem); color: var(--sf-navy); margin-bottom: 1rem; }
+  .cta-sub { font-size: 0.9rem; color: var(--sf-muted); margin-bottom: 3rem; line-height: 1.7; }
+  .contact-row { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; margin-top: 2rem; }
+  .contact-link { font-size: 0.8rem; color: var(--sf-muted); text-decoration: none; display: flex; align-items: center; gap: 0.4rem; cursor: none; transition: color 0.2s; }
+  .contact-link:hover { color: var(--sf-blue); }
+  .cdot { width: 4px; height: 4px; background: var(--sf-blue); border-radius: 50%; }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes drift { 0%, 100% { transform: translate(0,0) scale(1); } 50% { transform: translate(30px, -20px) scale(1.05); } }
+  @keyframes floatUp { 0%, 100% { transform: translateY(0); opacity: 0.15; } 50% { transform: translateY(-20px); opacity: 0.25; } }
+  @keyframes pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.3); opacity: 0.6; } }
+
+  @media (max-width: 640px) {
+    .why-grid { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: 1fr; }
+    .trail-steps { flex-direction: column; gap: 1.5rem; }
+    .trail-steps::before { display: none; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-trail" id="trail-cursor"></div>
+<div class="progress" id="prog"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo"><span class="dot"></span> Sejal × Salesforce</a>
+  <ul class="nav-links">
+    <li><a href="#why">Why Salesforce</a></li>
+    <li><a href="#letter">My Letter</a></li>
+    <li><a href="#metrics">Impact</a></li>
+    <li><a href="#cta">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg">
+    <div class="cloud-shape"></div>
+    <div class="cloud-shape"></div>
+    <div class="cloud-shape"></div>
+  </div>
+  <div class="float-icons">
+    <span class="ficon">☁️</span>
+    <span class="ficon">🤖</span>
+    <span class="ficon">⚡</span>
+    <span class="ficon">📊</span>
+    <span class="ficon">🎯</span>
+    <span class="ficon">🚀</span>
+  </div>
+  <div class="hero-badge"><span class="badge-dot"></span> BDR · UKI Market · Dublin</div>
+  <h1 class="hero-name">Sejal<br><em>Nagori</em></h1>
+  <p class="hero-sub">Trinity MSc Finance · Buy-Side Analyst · Co-Founder · Ready to sell the future of AI.</p>
+  <div class="hero-btns">
+    <a href="#letter" class="btn btn-primary">Read My Letter</a>
+    <a href="#metrics" class="btn btn-ghost">See My Numbers</a>
+  </div>
+</section>
+
+<!-- TRAILHEAD -->
+<div id="trail">
+  <div class="trail-inner">
+    <p class="trail-label">My Trailhead</p>
+    <h2 class="trail-title">The journey that leads here.</h2>
+    <div class="trail-steps">
+      <div class="trail-step">
+        <div class="step-circle">🏠</div>
+        <div class="step-label">Surat, India</div>
+        <div class="step-sub">Diamond city. Where I learned that precision creates value.</div>
+      </div>
+      <div class="trail-step">
+        <div class="step-circle">🎓</div>
+        <div class="step-label">Christ University</div>
+        <div class="step-sub">BBA Finance, First Class Distinction.</div>
+      </div>
+      <div class="trail-step">
+        <div class="step-circle">📈</div>
+        <div class="step-label">TresVista</div>
+        <div class="step-sub">120+ institutional mandates. Buy-side analyst, Mumbai.</div>
+      </div>
+      <div class="trail-step">
+        <div class="step-circle">💎</div>
+        <div class="step-label">SAVIC Jewellery</div>
+        <div class="step-sub">Co-founded a brand. Led business development end-to-end.</div>
+      </div>
+      <div class="trail-step">
+        <div class="step-circle">🍀</div>
+        <div class="step-label">Trinity Dublin</div>
+        <div class="step-sub">MSc Finance. Top 4/167 Amplify Trading. 91% ROI.</div>
+      </div>
+      <div class="trail-step">
+        <div class="step-circle">☁️</div>
+        <div class="step-label">Salesforce</div>
+        <div class="step-sub">Next badge. Ready to earn it.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WHY -->
+<section id="why">
+  <div class="container">
+    <p class="sec-label">Why Salesforce</p>
+    <div class="divider"></div>
+    <h2 class="sec-title">Four reasons I'm not just<br>another applicant.</h2>
+    <div class="why-grid">
+      <div class="why-card">
+        <span class="wicon">⚡</span>
+        <h3>I already speak the language</h3>
+        <p>I've spent 14 months translating complex financial value to senior institutional decision-makers on 2-day deadlines. Explaining Agentforce to a CFO is the same discipline — different product, same skill.</p>
+      </div>
+      <div class="why-card">
+        <span class="wicon">🎯</span>
+        <h3>I'm built for targets</h3>
+        <p>Top 4 out of 167 in a competitive trading simulation. 91% ROI. Led a team of 5 against weekly KPIs. I don't just meet targets — I need them to stay motivated.</p>
+      </div>
+      <div class="why-card">
+        <span class="wicon">🔍</span>
+        <h3>I do the research</h3>
+        <p>120+ mandates of deep account intelligence — uncovering business challenges, mapping competitive landscapes, and building the argument that makes a decision-maker say yes. That's pipeline generation.</p>
+      </div>
+      <div class="why-card">
+        <span class="wicon">🌍</span>
+        <h3>I'm genuinely excited about AI</h3>
+        <p>Anthropic-certified. I use AI tools daily, understand where they create real leverage, and believe Agentforce is one of the most genuinely transformative products in the market. I'm not selling something I don't believe in.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- LETTER -->
+<section id="letter">
+  <div class="container">
+    <p class="sec-label">Cover Letter</p>
+    <div class="divider"></div>
+    <h2 class="sec-title">In my own words.</h2>
+    <div class="letter-wrap">
+
+      <p class="letter-p">Dear Hiring Manager,</p>
+
+      <div class="pullquote">"I've built financial models for billion-dollar deals and hand-picked pearls for a pair of earrings. Both require exactly the same thing: the ability to understand what someone values and make the case for it."</div>
+
+      <p class="letter-p">
+        Salesforce isn't just the <strong>#1 AI CRM</strong> — it's the company that keeps redefining what a sales organisation can be. The BDR role in your UKI team is exactly where I want to start: at the front of the pipeline, qualifying opportunities, building relationships, and helping businesses understand why <strong>Agentforce is the future of how they work</strong>. That conviction isn't abstract for me — I'm Anthropic-certified and use AI tools daily. I know what genuine transformation looks like.
+      </p>
+
+      <p class="letter-p">
+        My professional background is not traditional sales — and I think that's an advantage. As a <strong>Buy-Side Research and Investment Analyst at TresVista</strong>, I delivered <strong>120+ analytical mandates</strong> for institutional PE, hedge fund, and asset management clients. Every mandate meant engaging a senior decision-maker, understanding their specific business challenge, and communicating a tailored value proposition clearly — on a <strong>2-day turnaround</strong>. That is, functionally, what a BDR does: identify the pain point, build the case, move the conversation forward.
+      </p>
+
+      <p class="letter-p">
+        As <strong>Co-Founder of SAVIC Jewellery</strong>, I ran the business development function from zero — prospecting, outreach, relationship-building, and account management across a growing client base. I reduced receivables by <strong>35%</strong>, improved margins by <strong>20%</strong>, and led a team of 5 against weekly targets. I understand what it means to own a number. I also hold an <strong>MSc Finance from Trinity College Dublin</strong>, where I ranked <strong>top 4 out of 167</strong> in the Amplify Trading Simulation with a <strong>91% ROI</strong> — proof that I perform when it counts.
+      </p>
+
+      <p class="letter-p">
+        I'm based in Dublin, work-authorised, and ready to go. I'm not looking for a stepping stone — I'm looking for the place where ambition is rewarded and where the product I'm selling genuinely changes how organisations operate. That's Salesforce.
+      </p>
+
+      <p class="letter-p">
+        I'd love the chance to prove this in a conversation. Thank you for your time.
+      </p>
+
+      <p class="letter-p" style="margin-top:2rem;">
+        Yours sincerely,<br>
+        <strong style="font-family:'DM Serif Display',serif; font-size:1.3rem; display:block; margin-top:0.75rem; font-weight:400;">Sejal Manish Nagori</strong>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- METRICS -->
+<section id="metrics">
+  <div class="container">
+    <p class="sec-label">By the Numbers</p>
+    <div class="divider"></div>
+    <h2 class="sec-title">What I actually deliver.</h2>
+    <div class="metrics-grid">
+      <div class="metric-card"><span class="metric-num">120+</span><p class="metric-lbl">Institutional mandates<br>delivered at TresVista</p></div>
+      <div class="metric-card"><span class="metric-num">91%</span><p class="metric-lbl">ROI — Amplify Trading<br>Simulation, Trinity</p></div>
+      <div class="metric-card"><span class="metric-num">Top 4</span><p class="metric-lbl">Out of 167 participants<br>90% performance score</p></div>
+      <div class="metric-card"><span class="metric-num">35%</span><p class="metric-lbl">Receivables reduction<br>at SAVIC</p></div>
+      <div class="metric-card"><span class="metric-num">20%</span><p class="metric-lbl">Operating margin<br>improvement</p></div>
+      <div class="metric-card"><span class="metric-num">200+</span><p class="metric-lbl">Volunteers led —<br>Let Us Dream NGO</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- SKILLS -->
+<section id="skills">
+  <div class="container">
+    <p class="sec-label">What I Bring</p>
+    <div class="divider"></div>
+    <h2 class="sec-title">Skills aligned to the BDR role.</h2>
+    <div class="badge-grid">
+      <span class="skill-badge badge-blue">Pipeline Generation</span>
+      <span class="skill-badge badge-blue">Outbound Prospecting</span>
+      <span class="skill-badge badge-blue">Account Research</span>
+      <span class="skill-badge badge-blue">Value Proposition</span>
+      <span class="skill-badge badge-blue">Cold Outreach</span>
+      <span class="skill-badge badge-navy">Senior Stakeholder Engagement</span>
+      <span class="skill-badge badge-navy">Pitch Deck Preparation</span>
+      <span class="skill-badge badge-navy">Territory Strategy</span>
+      <span class="skill-badge badge-navy">Go-To-Market Planning</span>
+      <span class="skill-badge badge-teal">AI Tooling (Anthropic-Certified)</span>
+      <span class="skill-badge badge-teal">Bloomberg Terminal</span>
+      <span class="skill-badge badge-teal">Advanced Excel</span>
+      <span class="skill-badge badge-teal">Power BI</span>
+      <span class="skill-badge badge-teal">CRM Awareness</span>
+      <span class="skill-badge badge-navy">English · Hindi · Gujarati</span>
+      <span class="skill-badge badge-navy">MSc Finance, Trinity Dublin</span>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="cta">
+  <div class="container">
+    <div class="sf-logo-mark">
+      <div class="cloud-mark"><span class="cloud-inner">SF</span></div>
+    </div>
+    <h2 class="cta-title">Let's build the pipeline.</h2>
+    <p class="cta-sub">Trinity MSc Finance · Dublin, Ireland · Work-authorised · Available immediately</p>
+    <div class="hero-btns" style="justify-content:center;">
+      <a href="mailto:sejalmn.nagori@gmail.com" class="btn btn-primary">sejalmn.nagori@gmail.com</a>
+    </div>
+    <div class="contact-row">
+      <a href="tel:+353899883791" class="contact-link"><span class="cdot"></span>+353 0899 883 791</a>
+      <a href="https://linkedin.com/in/nagori-sejal" class="contact-link"><span class="cdot"></span>linkedin.com/in/nagori-sejal</a>
+      <a href="https://sejal-portfolio-pied.vercel.app" class="contact-link"><span class="cdot"></span>sejal-portfolio-pied.vercel.app</a>
+    </div>
+  </div>
+</section>
+
+<script>
+  const cur = document.getElementById('cursor');
+  const trl = document.getElementById('trail-cursor');
+  const prog = document.getElementById('prog');
+  let mx=0,my=0,tx=0,ty=0;
+
+  document.addEventListener('mousemove', e => {
+    mx=e.clientX; my=e.clientY;
+    cur.style.transform=`translate(${mx-5}px,${my-5}px)`;
+  });
+  (function loop(){ tx+=(mx-tx)*0.1; ty+=(my-ty)*0.1; trl.style.transform=`translate(${tx-16}px,${ty-16}px)`; requestAnimationFrame(loop); })();
+
+  window.addEventListener('scroll', () => {
+    prog.style.width=(window.scrollY/(document.body.scrollHeight-window.innerHeight)*100)+'%';
+  });
+
+  const obs = new IntersectionObserver(e => e.forEach(x => { if(x.isIntersecting) x.target.classList.add('visible'); }), {threshold:0.15});
+  document.querySelectorAll('.letter-p,.pullquote,.trail-step').forEach(el=>obs.observe(el));
+
+  // Stagger trail steps
+  document.querySelectorAll('.trail-step').forEach((el,i) => {
+    el.style.transitionDelay = `${i*0.1}s`;
+  });
+</script>
+</body>
+</html>
